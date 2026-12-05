@@ -1,6 +1,7 @@
 """Streamlit UI.  Run: streamlit run app.py"""
 import os
 import streamlit as st
+from groq import RateLimitError
 import rag
 
 st.set_page_config(page_title="BigBasket Product Assistant", page_icon="🛒")
@@ -36,7 +37,7 @@ if not os.environ.get("GROQ_API_KEY"):
 with st.sidebar:
     st.subheader("Pipeline")
     st.markdown(f"- Embeddings: all-MiniLM-L6-v2\n- Vector store: Chroma ({col.count():,} chunks)\n"
-                f"- Retrieval: top-{rag.TOP_K}, cosine, decline if distance > {rag.MAX_DISTANCE}\n- LLM: {rag.MODEL}")
+                f"- Retrieval: top-{rag.TOP_K}, cosine, decline if distance > {rag.MAX_DISTANCE}\n- LLM: {' → '.join(rag.MODELS)} (fallback on quota)")
     if st.button("Clear chat"):
         st.session_state.history = []
 
@@ -50,6 +51,7 @@ def show(res: dict):
         st.caption(f"Why: {res['reason']}")
         return
     st.markdown(res["answer"])
+    st.caption(f"Answered by {res.get('model', '')}")
     with st.expander(f"Sources ({len(res['sources'])} retrieved records)"):
         for s in res["sources"]:
             rating = s["rating"] if s["rating"] >= 0 else "n/a"
@@ -78,6 +80,9 @@ if q := st.chat_input("Ask about a product..."):
         try:
             with st.spinner("Searching the catalogue..."):
                 res = rag.answer(col, q)
+        except RateLimitError:
+            st.error("The free AI quota for today is used up on every model. Please try again in a few hours.")
+            st.stop()
         except Exception as e:
             st.error(f"Something went wrong while answering: {e}")
             st.stop()

@@ -16,9 +16,12 @@ TESTS = [
     ("Suggest a sulphate free shampoo", "attribute", "sulphate"),
     ("I need a gluten free snack", "attribute", "gluten"),
     ("Is there any organic honey?", "attribute", "honey"),
-    ("Best rated dog food", "attribute", "dog"),
+    ("Best rated dog food", "ranking", "5"),  # pandas: Chappi, Kennel Kitchen, Pedigree all 5.0
     ("Diapers for newborn babies", "attribute", "diaper"),
-    ("Which olive oil has the biggest discount?", "price", "olive"),
+    ("Which olive oil has the biggest discount?", "ranking", "bertolli"),  # pandas over the full CSV: Bertolli 66.7% off
+    ("What is the cheapest shampoo?", "ranking", "vatika"),                 # pandas: Dabur Vatika Rs 30 (Rs 29.25 item is hair colour)
+    ("most expensive coffee", "ranking", "tall dark handsome"),                      # pandas: Maverick & Farmer Rs 1280 (pricier items are a spa set and a slim shake)
+    ("cheapest ghee under Rs 100", "ranking", "agmark"),                   # pandas: Skc A-1 Agmark Ghee Rs 60
     ("Cheap dishwash liquid under Rs 100", "price", "dish"),
     ("Compare Maggi and Yippee noodles", "compare", "yippee"),
     ("Maggi vs Yippee", "compare", "yippee"),  # bare brand names: "Yippee" alone embeds near deodorants
