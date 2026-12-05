@@ -11,7 +11,7 @@ COLLECTION = "bigbasket"
 TOP_K = 5
 MAX_DISTANCE = 0.50  # cosine distance; best hit worse than this = nothing relevant. In-scope tests max 0.42, out-of-scope min 0.53 (eval.py)
 MODEL = "openai/gpt-oss-120b"
-DECLINE = "Sorry, I can't answer that from the BigBasket product catalogue."
+DECLINE = "That's outside what I can help with. I only answer questions about products in the BigBasket catalogue: prices, brands, ratings and descriptions."
 
 SYSTEM_PROMPT = f"""You are a shopping assistant for BigBasket, an Indian online grocery store.
 Answer ONLY using the numbered product records in the context. Rules:
