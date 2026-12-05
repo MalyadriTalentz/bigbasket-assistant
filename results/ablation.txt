@@ -1,0 +1,22 @@
+top-k sweep (17 semantic-route questions):
+  k= 1: hit 13/17
+  k= 3: hit 17/17
+  k= 5: hit 17/17
+  k= 8: hit 17/17
+  k=10: hit 17/17
+
+distance-gate sweep (30 in-scope, 12 out-of-scope questions; gate alone, before the LLM):
+  t=0.40: in-scope wrongly declined 11/30, out-of-scope caught by gate 12/12
+  t=0.45: in-scope wrongly declined 6/30, out-of-scope caught by gate 12/12
+  t=0.50: in-scope wrongly declined 2/30, out-of-scope caught by gate 11/12
+  t=0.55: in-scope wrongly declined 1/30, out-of-scope caught by gate 10/12
+  t=0.60: in-scope wrongly declined 0/30, out-of-scope caught by gate 9/12
+  t=0.65: in-scope wrongly declined 0/30, out-of-scope caught by gate 6/12
+  t=0.70: in-scope wrongly declined 0/30, out-of-scope caught by gate 3/12
+  t=0.75: in-scope wrongly declined 0/30, out-of-scope caught by gate 3/12
+  t=0.80: in-scope wrongly declined 0/30, out-of-scope caught by gate 2/12
+
+chunk token budget (products needing more than one chunk):
+  128 tokens: 15590/26179 = 59.6%
+  192 tokens: 6009/26179 = 23.0%
+  256 tokens: 2865/26179 = 10.9%

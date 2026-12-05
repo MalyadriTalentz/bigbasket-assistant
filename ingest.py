@@ -1,15 +1,19 @@
 """Build the vector store: clean CSV -> chunk -> embed -> Chroma.  Run once: python ingest.py"""
 import gzip
+import os
 import re
 import shutil
 import pandas as pd
 import chromadb
+from tokenizers import Tokenizer
 
 CSV = "data/bigbasket_products.csv"
 DB_DIR = "chroma_db"
 COLLECTION = "bigbasket"
-CHUNK_WORDS = 150   # header (~35 tokens) + 150 words (~200 tokens) stays under MiniLM's 256-token limit
-OVERLAP_WORDS = 30  # 20% overlap so a sentence cut at a boundary still appears whole in one chunk
+MAX_TOKENS = 256      # Chroma's MiniLM embedder truncates at 256 tokens ([CLS]/[SEP] included): a chunk must fit whole
+OVERLAP_TOKENS = 40   # ~20% of the description budget, so a sentence cut at a chunk boundary appears whole in one chunk
+# the exact tokenizer Chroma embeds with (downloaded on first use of its default embedding function)
+TOKENIZER = os.path.expanduser("~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx/tokenizer.json")
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
@@ -32,33 +36,59 @@ def header(r) -> str:
             f"Price: Rs {r.sale_price:g} (MRP Rs {r.market_price:g}, {r.discount}% off). Rating: {rating}.")
 
 
-def chunk_words(text: str, size=CHUNK_WORDS, overlap=OVERLAP_WORDS) -> list[str]:
-    words = text.split()
-    if len(words) <= size:
-        return [text]
-    step = size - overlap
-    return [" ".join(words[i:i + size]) for i in range(0, len(words) - overlap, step)]
+def load_tokenizer() -> Tokenizer:
+    tok = Tokenizer.from_file(TOKENIZER)
+    tok.no_truncation()  # we need true lengths; the file's own setting would cut at 128 and hide overflow
+    tok.no_padding()
+    return tok
+
+
+def chunk(prefix: str, desc: str, tok: Tokenizer, max_tokens=MAX_TOKENS, overlap=OVERLAP_TOKENS) -> list[str]:
+    """Split desc so every "prefix + part" is at most max_tokens; consecutive parts share ~overlap tokens."""
+    whole = f"{prefix} {desc}".strip()
+    if len(tok.encode(whole).ids) <= max_tokens:
+        return [whole]
+    budget = max_tokens - len(tok.encode(prefix).ids)  # prefix count already includes [CLS]/[SEP]
+    words = desc.split()
+    cost = [len(e.ids) for e in tok.encode_batch(words, add_special_tokens=False)]  # WordPiece splits per word
+    parts, i = [], 0
+    while i < len(words):
+        j, used = i, 0
+        while j < len(words) and used + cost[j] <= budget:
+            used += cost[j]
+            j += 1
+        j = max(j, i + 1)  # a single word longer than the budget still moves forward
+        parts.append(" ".join(words[i:j]))
+        if j == len(words):
+            break
+        k, back = j, 0  # step back ~overlap tokens for the next part
+        while k > i + 1 and back + cost[k - 1] <= overlap:
+            back += cost[k - 1]
+            k -= 1
+        i = k
+    return [f"{prefix} {p}" for p in parts]
 
 
 def main():
     df = clean(pd.read_csv(CSV))
+    tok = load_tokenizer()
     ids, docs, metas = [], [], []
     for _, r in df.iterrows():
-        h = header(r)
         # every chunk repeats the product header so a retrieved chunk is self-contained
-        for j, part in enumerate(chunk_words(r.description) if r.description else [""]):
+        for j, doc in enumerate(chunk(f"{header(r)} Description:", r.description, tok)):
             ids.append(f"{r['index']}-{j}")
-            docs.append(f"{h} Description: {part}".strip())
+            docs.append(doc)
             metas.append({"product_id": int(r["index"]), "product": r["product"], "brand": r.brand,
-                          "category": r.category, "sub_category": r.sub_category,
+                          "category": r.category, "sub_category": r.sub_category, "type": r["type"],
                           "price": float(r.sale_price), "mrp": float(r.market_price),
                           "rating": float(r.rating) if pd.notna(r.rating) else -1.0, "chunk": j})
+    longest = max(len(e.ids) for e in tok.encode_batch(docs))
+    assert longest <= MAX_TOKENS, f"a chunk has {longest} tokens and would be truncated"
+    print(f"longest chunk: {longest} tokens (limit {MAX_TOKENS}), {len(docs)} chunks")
 
+    # start from an empty folder: delete_collection leaves the old HNSW folder and a bloated full-text index behind
+    shutil.rmtree(DB_DIR, ignore_errors=True)
     client = chromadb.PersistentClient(path=DB_DIR)
-    try:
-        client.delete_collection(COLLECTION)
-    except Exception:
-        pass  # first run: nothing to delete
     # default embedding function = all-MiniLM-L6-v2 (384-dim) via ONNX; cosine distance for sentence embeddings
     col = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
     B = 2000
@@ -72,8 +102,11 @@ def main():
 
 
 if __name__ == "__main__":
-    assert chunk_words("a " * 10) == ["a " * 10]
-    parts = chunk_words(" ".join(map(str, range(300))))
-    assert len(parts[0].split()) == CHUNK_WORDS and parts[1].split()[0] == str(CHUNK_WORDS - OVERLAP_WORDS)
-    assert parts[-1].split()[-1] == "299"
+    t = load_tokenizer()
+    assert chunk("Head.", "short text", t) == ["Head. short text"]
+    long = " ".join(f"word{i}" for i in range(400))
+    ps = chunk("Head.", long, t, max_tokens=60, overlap=10)
+    assert all(len(t.encode(p).ids) <= 60 for p in ps), "a part exceeds the limit"
+    assert ps[0].split()[1] == "word0" and ps[-1].split()[-1] == "word399", "start or end lost"
+    assert ps[1].split()[1] in ps[0].split(), "no overlap between consecutive parts"
     main()
