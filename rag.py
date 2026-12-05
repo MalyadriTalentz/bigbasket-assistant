@@ -75,7 +75,15 @@ def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
     seen, out = set(), []
     for part in parts:
         # fetch double so dropping duplicates still leaves per_part results
-        res = col.query(query_texts=[part], n_results=per_part * 2, where=where)
+        res = None
+        if len(parts) > 1:
+            # a bare brand embeds badly ("Yippee" alone matches deodorants), so first require the brand word in the text
+            w = part.split()[0]
+            variants = [{"$contains": v} for v in {w, w.lower(), w.title(), w.upper()}]
+            res = col.query(query_texts=[part], n_results=per_part * 2, where=where,
+                            where_document=variants[0] if len(variants) == 1 else {"$or": variants})
+        if not res or not res["ids"][0]:
+            res = col.query(query_texts=[part], n_results=per_part * 2, where=where)
         kept = 0
         for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
             key = (meta["product"], meta["brand"], meta["price"])  # catalogue repeats some products under new ids

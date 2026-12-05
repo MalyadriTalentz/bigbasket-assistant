@@ -21,6 +21,7 @@ TESTS = [
     ("Which olive oil has the biggest discount?", "price", "olive"),
     ("Cheap dishwash liquid under Rs 100", "price", "dish"),
     ("Compare Maggi and Yippee noodles", "compare", "yippee"),
+    ("Maggi vs Yippee", "compare", "yippee"),  # bare brand names: "Yippee" alone embeds near deodorants
     ("what food item can I buy for 40₹", "price", "rs 40"),  # user-reported: was declined before the price filter
     ("snacks under 40 rupees", "price", "snack"),
     ("What brands of basmati rice do you sell?", "brand", "basmati"),

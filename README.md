@@ -32,9 +32,9 @@ question → (price in question? → metadata filter) → embed → top-5 retrie
 | Chunking | One chunk per product; descriptions over **150 words** split with a **30-word (20%) overlap**. **Every chunk repeats the product header** (name, brand, category, price, MRP, discount, rating) | 89.5% of products fit in one chunk, so products are never mixed. 150 words + header ≈ 230 tokens, under MiniLM's 256-token limit, so nothing is silently truncated. The repeated header keeps every chunk self-contained, so a description fragment still carries its price. |
 | Embeddings | `all-MiniLM-L6-v2` (384-dim), Chroma's built-in ONNX version | Free, runs locally on CPU (indexing took ~7 min on a laptop), and strong for short English product text. No API key or GPU needed. |
 | Vector store | ChromaDB `PersistentClient`, HNSW index, cosine distance | Persists to disk (`chroma_db/`), so it is built once and the app starts instantly. Stores metadata (price, rating, brand) for the source cards. |
-| Retrieval | top-k = 5 | Enough to list or compare a few options while keeping the prompt small. Recall was 20/20 at k=5 (§5). Results are de-duplicated on product + brand + price (fetch 2k, keep k), because the catalogue repeats some products under new ids. |
+| Retrieval | top-k = 5 | Enough to list or compare a few options while keeping the prompt small. Recall was 21/21 at k=5 (§5). Results are de-duplicated on product + brand + price (fetch 2k, keep k), because the catalogue repeats some products under new ids. |
 | Price filter | If the question names a price ("under Rs 100", "for 40₹", "above 500 rupees"), a regex turns it into a Chroma `where={"price": {"$lte"/"$gte": N}}` filter; `₹` is rewritten to "Rs" | Embeddings ignore numbers: before this, only 1 of 5 results for "dishwash under Rs 100" was under Rs 100, and a user's "what food item can I buy for 40₹" was declined. Now 5/5 results are in range. |
-| Comparison split | "Compare X and Y", "difference between X and Y" and "X vs Y" run one search per item (top 3 each), and a one-word item borrows the product word from the other ("Maggi" → "Maggi noodles") | With one search, "Compare Maggi and Yippee noodles" returned 5 Maggi records, and the model then falsely said the catalogue had no Yippee (see §5). Now 3 Maggi + 3 Yippee records are retrieved. |
+| Comparison split | "Compare X and Y", "difference between X and Y" and "X vs Y" run one search per item (top 3 each), and a one-word item borrows the product word from the other ("Maggi" → "Maggi noodles"). Each search first keeps only records containing the item's brand word (Chroma `where_document` `$contains`, case variants), and falls back to plain semantic search if none do | With one search, "Compare Maggi and Yippee noodles" returned 5 Maggi records, and the model then falsely said the catalogue had no Yippee (see §5). Now 3 Maggi + 3 Yippee records are retrieved. The keyword step exists because the bare word "Yippee" embeds near deodorants and diapers (d ≈ 0.78), so "Maggi vs Yippee" still found no Yippee with embeddings alone. |
 | Decline layer 1 | Decline **before** calling the LLM if the best cosine distance is > 0.60 | Clearly off-topic questions (IPL 0.80, coding 0.81, iPhone 0.63) never reach the LLM, which saves a call and removes the chance to hallucinate. It started at 0.50 (§4) but blocked real price questions: a filtered search only looks at products in the price range, so its best match scores ~0.56. Borderline off-topic questions (weather 0.53, paracetamol 0.555) now pass the gate and are declined by layer 2. |
 | Generation | Groq `openai/gpt-oss-120b`, temperature 0 | Strongest model available on Groq's free tier (~1–2 s per answer). Temperature 0 for repeatable answers. *We planned Llama-3.3-70B, but Groq no longer serves it.* |
 | Decline layer 2 | The prompt makes the model output an exact decline sentence when no record is relevant; the app detects it | Catches questions that pass the gate. With the gate switched off, the LLM alone still declined 7/7 out-of-scope questions, so the two layers are independent safety nets. |
@@ -52,7 +52,7 @@ Every version was run on the full test set (`python eval.py --full`). Logs and p
 | **v3** | Citation rule rewritten with an exact example line | v2's "never use 【】" had no effect | 0/18 | 17/18 | 18/18 |
 | v3 + fix | v3 + regex post-processing of leftover `【n】` | v3 still left 5 `【】` marks inside answers; the prompt alone can't remove the model's habit | 0/18 | 18/18 | 18/18 |
 | v4 | + price filter, `₹`→Rs, gate 0.50 → 0.60, friendlier decline message; 2 price tests added (20 in-scope) | Testing the live app, "what food item can I buy for 40₹" was declined (best distance 0.501) | 0/20 | 20/20 | 20/20 |
-| **final** | + one search per item for comparisons; dedupe on product + brand + price | Maggi/Yippee hallucination (retrieval returned no Yippee); Tata Sampann product shown twice | **0/20** | **20/20** | **20/20** |
+| **final** | + one search per item for comparisons, with a brand-keyword filter; dedupe on product + brand + price; "Maggi vs Yippee" test added (21 in-scope) | Maggi/Yippee hallucination (retrieval returned no Yippee); Tata Sampann product shown twice | **0/21** | **21/21** | **20/21**\* |
 
 Lesson: prompt changes fixed *behaviour* (partial answers, overclaiming). A *formatting* habit trained into the model needed a deterministic code fix.
 
@@ -75,7 +75,7 @@ Answer ONLY using the numbered product records in the context. Rules:
 ```
 
 ## 5. Testing and results
-`eval.py` has 27 queries: 20 in-scope (lookup, attribute, price, comparison, brand, Hinglish, typo) and 7 unsupported (weather, IPL, coding, return policy, delivery, medical, iPhone). Per-query answers are in `eval_results.csv`.
+`eval.py` has 28 queries: 21 in-scope (lookup, attribute, price, comparison, brand, Hinglish, typo) and 7 unsupported (weather, IPL, coding, return policy, delivery, medical, iPhone). Per-query answers are in `eval_results.csv`.
 
 **Metrics (automatic):**
 - **Retrieval hit@5:** an expected keyword or brand (e.g. "yippee", "tata sampann") appears in the top 5 retrieved records.
@@ -85,19 +85,21 @@ Answer ONLY using the numbered product records in the context. Rules:
 
 | Metric (final pipeline) | Result |
 |---|---|
-| Retrieval hit@5 | **20/20** |
+| Retrieval hit@5 | **21/21** |
 | Out-of-scope declined (gate + LLM) | **7/7** |
 | Out-of-scope declined by the LLM alone (`--no-gate`) | **7/7** |
-| In-scope wrongly declined | **0/20** |
-| Answers citing sources | **20/20** |
-| Answers with every Rs price grounded in a source | **20/20** |
-| Answer correctness, automatic (expected item mentioned) | 20/20 |
-| **Answer correctness, after manual review** | **19/20** (olive oil answer is wrong, see below) |
+| In-scope wrongly declined | **0/21** |
+| Answers citing sources | **21/21** |
+| Answers with every Rs price grounded in a source | **20/21**\* |
+| Answer correctness, automatic (expected item mentioned) | 21/21 |
+| **Answer correctness, after manual review** | **20/21** (olive oil answer is wrong, see below) |
+
+\* The one flagged answer says Yippee's options "stay below **Rs 62**". That's a correct bound (they cost Rs 40.5 and Rs 61.2), not an invented price: a false positive of our strict check, which we keep strict on purpose. We also checked the non-price claims in the "Maggi vs Yippee" answer ("15% of daily iron", "25% less salt", "2 masala sachets") against the source text; all are there.
 
 ### AI errors and failure analysis
 | Query | What happened | Root cause | Actionable fix |
 |---|---|---|---|
-| "Compare Maggi and Yippee noodles" | **Hallucination.** The final answer says "*the catalogue does not contain any Yippee noodle products*", which is false: the dataset has 15 Yippee products. Our automatic metric counted it as correct because it mentions "Yippee". | Retrieval returned 5 Maggi records (one embedding for a two-brand question). The model then made a catalogue-wide claim despite rule 4. | **Fixed:** one search per compared item. The answer now compares 3 Maggi and 3 Yippee products, and the ratings it quotes (4.2–4.4 for Maggi) match the data. |
+| "Compare Maggi and Yippee noodles" | **Hallucination.** The final answer says "*the catalogue does not contain any Yippee noodle products*", which is false: the dataset has 15 Yippee products. Our automatic metric counted it as correct because it mentions "Yippee". | Retrieval returned 5 Maggi records (one embedding for a two-brand question). The model then made a catalogue-wide claim despite rule 4. | **Fixed:** one search per compared item, plus a brand-keyword filter for short forms like "Maggi vs Yippee". The answer now compares 3 Maggi and 3 Yippee products, and the ratings it quotes (4.2–4.4 for Maggi) match the data. |
 | "Which olive oil has the biggest discount?" | **Wrong answer (still open).** Says Voila "has the biggest discount" (50% off). Checking the full CSV with pandas: **Oleev Pomace Olive Oil is 66% off**. Our first manual review missed this, treating it as a wording issue; verifying against the data showed it is factually wrong in every run. | RAG retrieves 5 records and can't rank the whole catalogue; the model also ignores rule 4 ("say *among the matching products*") | Route "cheapest / highest / biggest" questions to a pandas sort over the CSV |
 | "Cheap dishwash liquid under Rs 100" | Only 1 of 5 retrieved records was under Rs 100, so the answer listed just one product | Semantic search ignores numbers | **Fixed:** price filter. Now 5/5 results are under Rs 100 |
 | "what food item can I buy for 40₹" (found testing the live app) | Declined as out of scope | MiniLM doesn't know `₹` (the catalogue says "Rs"), and the best distance 0.501 was just over the 0.50 gate | **Fixed:** `₹`→Rs, price filter, gate 0.60. Now answers with four Rs 40 items |
@@ -108,7 +110,7 @@ Answer ONLY using the numbered product records in the context. Rules:
 | (eval itself) | v1 scored "Tata Sampann" as missed although the answer named it | The model writes `Tata Sampann` (narrow no-break space) | Normalise whitespace before matching |
 
 ## 6. Recommendation
-For need, brand and attribute questions, plain RAG over self-contained product chunks plus two decline layers works well: 20/20 retrieval, 7/7 declines, 20/20 grounded prices and citations. Numeric limits are handled by a metadata filter, and comparisons by one search per item. The remaining weak spot is **catalogue-wide ranking** ("biggest discount", "cheapest", "best rated"): top-k retrieval only sees a few products, so the answer can be wrong (olive oil). Next improvement: route ranking questions to a pandas sort over the CSV.
+For need, brand and attribute questions, plain RAG over self-contained product chunks plus two decline layers works well: 21/21 retrieval, 7/7 declines, 21/21 citations, every quoted price grounded. Numeric limits are handled by a metadata filter, and comparisons by one search per item. The remaining weak spot is **catalogue-wide ranking** ("biggest discount", "cheapest", "best rated"): top-k retrieval only sees a few products, so the answer can be wrong (olive oil). Next improvement: route ranking questions to a pandas sort over the CSV.
 
 ## 7. Run it
 ```bash
