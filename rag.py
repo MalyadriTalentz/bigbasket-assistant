@@ -9,7 +9,7 @@ from groq import Groq
 DB_DIR = "chroma_db"
 COLLECTION = "bigbasket"
 TOP_K = 5
-MAX_DISTANCE = 0.50  # cosine distance; best hit worse than this = nothing relevant. In-scope tests max 0.42, out-of-scope min 0.53 (eval.py)
+MAX_DISTANCE = 0.60  # cosine distance; best hit worse than this = nothing relevant. Price-filtered in-scope queries reach ~0.58; the LLM declines whatever off-topic slips through
 MODEL = "openai/gpt-oss-120b"
 DECLINE = "That's outside what I can help with. I only answer questions about products in the BigBasket catalogue: prices, brands, ratings and descriptions."
 
@@ -38,8 +38,22 @@ def get_collection():
     return chromadb.PersistentClient(path=DB_DIR).get_collection(COLLECTION)
 
 
+PRICE = re.compile(r"\b(?:rs\.?|inr)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:rs\b|rupees?\b)", re.I)
+AT_LEAST = re.compile(r"\b(above|over|more than|at least|minimum)\b", re.I)
+
+
+def price_filter(query: str) -> dict | None:
+    """'under Rs 100' -> {"price": {"$lte": 100}}; 'above 500 rupees' -> $gte. None if the question names no price."""
+    m = PRICE.search(query)
+    if not m:
+        return None
+    return {"price": {"$gte" if AT_LEAST.search(query) else "$lte": float(m.group(1) or m.group(2))}}
+
+
 def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
-    res = col.query(query_texts=[query], n_results=k)
+    query = re.sub(r"₹\s*", "Rs ", query)  # catalogue text says "Rs"; MiniLM doesn't know the ₹ glyph
+    # semantic search ignores numbers, so a price in the question becomes a metadata filter
+    res = col.query(query_texts=[query], n_results=k, where=price_filter(query))
     return [{"n": i + 1, "text": doc, "distance": round(dist, 3), **meta}
             for i, (doc, meta, dist) in enumerate(zip(res["documents"][0], res["metadatas"][0], res["distances"][0]))]
 

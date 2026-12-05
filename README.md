@@ -25,15 +25,16 @@ Result: **26,179 products → 29,520 chunks**.
 ## 3. Pipeline and design choices
 ```
 CSV → clean → chunk (header + description) → MiniLM embeddings → Chroma (cosine)
-question → embed → top-5 retrieval → distance gate (>0.50 → decline) → gpt-oss-120b with grounded prompt → answer + [n] citations + sources
+question → (price in question? → metadata filter) → embed → top-5 retrieval → distance gate (>0.60 → decline) → gpt-oss-120b with grounded prompt → answer + [n] citations + sources
 ```
 | Stage | Choice | Reason |
 |---|---|---|
 | Chunking | One chunk per product; descriptions over **150 words** split with a **30-word (20%) overlap**. **Every chunk repeats the product header** (name, brand, category, price, MRP, discount, rating) | 89.5% of products fit in one chunk, so products are never mixed. 150 words + header ≈ 230 tokens, under MiniLM's 256-token limit, so nothing is silently truncated. The repeated header keeps every chunk self-contained, so a description fragment still carries its price. |
 | Embeddings | `all-MiniLM-L6-v2` (384-dim), Chroma's built-in ONNX version | Free, runs locally on CPU (indexing took ~7 min on a laptop), and strong for short English product text. No API key or GPU needed. |
 | Vector store | ChromaDB `PersistentClient`, HNSW index, cosine distance | Persists to disk (`chroma_db/`), so it is built once and the app starts instantly. Stores metadata (price, rating, brand) for the source cards. |
-| Retrieval | top-k = 5 | Enough to list or compare a few options while keeping the prompt small. Recall was 17/18 at k=5 (§5). |
-| Decline layer 1 | Decline **before** calling the LLM if the best cosine distance is > 0.50 | In-scope test queries had best distances ≤ 0.42 and out-of-scope ones ≥ 0.53. This saves an LLM call and removes the chance to hallucinate. |
+| Retrieval | top-k = 5 | Enough to list or compare a few options while keeping the prompt small. Recall was 19/20 at k=5 (§5). |
+| Price filter | If the question names a price ("under Rs 100", "for 40₹", "above 500 rupees"), a regex turns it into a Chroma `where={"price": {"$lte"/"$gte": N}}` filter; `₹` is rewritten to "Rs" | Embeddings ignore numbers: before this, only 1 of 5 results for "dishwash under Rs 100" was under Rs 100, and a user's "what food item can I buy for 40₹" was declined. Now 5/5 results are in range. |
+| Decline layer 1 | Decline **before** calling the LLM if the best cosine distance is > 0.60 | Clearly off-topic questions (IPL 0.80, coding 0.81, iPhone 0.63) never reach the LLM, which saves a call and removes the chance to hallucinate. It started at 0.50 (§4) but blocked real price questions: a filtered search only looks at products in the price range, so its best match scores ~0.56. Borderline off-topic questions (weather 0.53, paracetamol 0.555) now pass the gate and are declined by layer 2. |
 | Generation | Groq `openai/gpt-oss-120b`, temperature 0 | Strongest model available on Groq's free tier (~1–2 s per answer). Temperature 0 for repeatable answers. *We planned Llama-3.3-70B, but Groq no longer serves it.* |
 | Decline layer 2 | The prompt makes the model output an exact decline sentence when no record is relevant; the app detects it | Catches questions that pass the gate. With the gate switched off, the LLM alone still declined 7/7 out-of-scope questions, so the two layers are independent safety nets. |
 | Citation clean-up | Regex converts `【1†L1-L9】` → `[1]` | gpt-oss's trained citation habit survives prompting (see §4, v3). |
@@ -48,7 +49,8 @@ Every version was run on the full test set (`python eval.py --full`). Logs and p
 | **v1** (initial) | 5 rules: context only, cite [n], exact decline sentence, no outside knowledge, short answers | | 1/18 | 4/17 | 17/17 |
 | **v2** | + answer partial questions and say what's missing; + "you only see a few records, never claim *cheapest/best/only in the catalogue*"; + only list products that fit; + "never use 【】" | v1 declined "Compare Maggi and Yippee" entirely. v1 claimed "*the highest-rated dog food **in the catalogue***" and "*the **only** dish-wash under Rs 100*" after seeing only 5 records. v1 cited as `【1】` / `【1†L1-L9】` | 0/18 | 3/18 | 18/18 |
 | **v3** | Citation rule rewritten with an exact example line | v2's "never use 【】" had no effect | 0/18 | 17/18 | 18/18 |
-| **final** | v3 + regex post-processing of leftover `【n】` | v3 still left 5 `【】` marks inside answers; the prompt alone can't remove the model's habit | **0/18** | **18/18** | **18/18** |
+| v3 + fix | v3 + regex post-processing of leftover `【n】` | v3 still left 5 `【】` marks inside answers; the prompt alone can't remove the model's habit | 0/18 | 18/18 | 18/18 |
+| **final** | + price filter, `₹`→Rs, gate 0.50 → 0.60, friendlier decline message; 2 price tests added (20 in-scope) | Testing the live app, "what food item can I buy for 40₹" was declined (best distance 0.501) | **0/20** | **20/20** | **20/20** |
 
 Lesson: prompt changes fixed *behaviour* (partial answers, overclaiming). A *formatting* habit trained into the model needed a deterministic code fix.
 
@@ -71,7 +73,7 @@ Answer ONLY using the numbered product records in the context. Rules:
 ```
 
 ## 5. Testing and results
-`eval.py` has 25 queries: 18 in-scope (lookup, attribute, price, comparison, brand, Hinglish, typo) and 7 unsupported (weather, IPL, coding, return policy, delivery, medical, iPhone). Per-query answers are in `eval_results.csv`.
+`eval.py` has 27 queries: 20 in-scope (lookup, attribute, price, comparison, brand, Hinglish, typo) and 7 unsupported (weather, IPL, coding, return policy, delivery, medical, iPhone). Per-query answers are in `eval_results.csv`.
 
 **Metrics (automatic):**
 - **Retrieval hit@5:** an expected keyword or brand (e.g. "yippee", "tata sampann") appears in the top 5 retrieved records.
@@ -81,29 +83,30 @@ Answer ONLY using the numbered product records in the context. Rules:
 
 | Metric (final pipeline) | Result |
 |---|---|
-| Retrieval hit@5 | **17/18** |
+| Retrieval hit@5 | **19/20** |
 | Out-of-scope declined (gate + LLM) | **7/7** |
 | Out-of-scope declined by the LLM alone (`--no-gate`) | **7/7** |
-| In-scope wrongly declined | **0/18** |
-| Answers citing sources | **18/18** |
-| Answers with every Rs price grounded in a source | **18/18** |
-| Answer correctness, automatic (expected item mentioned) | 18/18 |
-| **Answer correctness, after manual review** | **17/18** (see the Yippee row below) |
+| In-scope wrongly declined | **0/20** |
+| Answers citing sources | **20/20** |
+| Answers with every Rs price grounded in a source | **20/20** |
+| Answer correctness, automatic (expected item mentioned) | 20/20 |
+| **Answer correctness, after manual review** | **19/20** (see the Yippee row below) |
 
 ### AI errors and failure analysis
 | Query | What happened | Root cause | Actionable fix |
 |---|---|---|---|
 | "Compare Maggi and Yippee noodles" | **Hallucination.** The final answer says "*the catalogue does not contain any Yippee noodle products*", which is false: the dataset has 15 Yippee products. Our automatic metric counted it as correct because it mentions "Yippee". | Retrieval returned 5 Maggi records (one embedding for a two-brand question). The model then made a catalogue-wide claim despite rule 4. | Split comparison questions and retrieve top-k per brand. Also check for negative claims in eval. |
 | "Which olive oil has the biggest discount?" | Says Voila "has the biggest discount" (50%) without "among the matching products". | RAG retrieves 5 records; it can't rank the whole catalogue | Route "cheapest / highest / biggest" questions to a pandas sort over the CSV |
-| "Cheap dishwash liquid under Rs 100" | Only 1 of 5 retrieved records is under Rs 100. The answer is correct but lists just one product. | Semantic search ignores numbers | Extract the price limit and pass a Chroma `where={"price": {"$lte": 100}}` metadata filter |
+| "Cheap dishwash liquid under Rs 100" | Only 1 of 5 retrieved records was under Rs 100, so the answer listed just one product | Semantic search ignores numbers | **Fixed:** price filter. Now 5/5 results are under Rs 100 |
+| "what food item can I buy for 40₹" (found testing the live app) | Declined as out of scope | MiniLM doesn't know `₹` (the catalogue says "Rs"), and the best distance 0.501 was just over the 0.50 gate | **Fixed:** `₹`→Rs, price filter, gate 0.60. Now answers with four Rs 40 items |
 | "Suggest a sulphate free shampoo" | 3 of 5 answers are dog shampoos, despite rule 5 | The question doesn't say "for humans"; retrieval ranks pet shampoos that mention "sulphate free" highly | Ask a clarifying question, or filter by category when the intent is clear |
 | "Tata Sampann toor dal" | The same product appears twice in the top 5 | Near-duplicate rows (different id, slightly different text) survive exact dedup | Dedupe on product + brand + price, or collapse results by product |
-| "Weather in Bangalore" | Not declined at threshold 0.55 | "Bangalore" matched the grape variety "Bangalore Blue" (d = 0.528) | Threshold lowered to 0.50; the LLM layer also declines it |
+| "Weather in Bangalore" | Not declined at threshold 0.55 | "Bangalore" matched the grape variety "Bangalore Blue" (d = 0.528) | Threshold lowered to 0.50, later raised to 0.60 for price questions; the LLM layer declines it either way |
 | (all v1 answers) | Citations as `【1†L1-L9】` | gpt-oss's trained citation format | Prompt example + regex (v3 / final) |
 | (eval itself) | v1 scored "Tata Sampann" as missed although the answer named it | The model writes `Tata Sampann` (narrow no-break space) | Normalise whitespace before matching |
 
 ## 6. Recommendation
-For need, brand and attribute questions, plain RAG over self-contained product chunks plus two decline layers works well: 17/18 retrieval, 7/7 declines, 18/18 grounded prices and citations. Its weak spot is questions that need **more than top-k similarity**: comparisons, numeric limits and "best/cheapest" rankings. Those caused the one hallucination we found. The next improvements, in order: (1) per-entity retrieval for comparisons, (2) a price metadata filter, (3) a pandas route for ranking questions.
+For need, brand and attribute questions, plain RAG over self-contained product chunks plus two decline layers works well: 19/20 retrieval, 7/7 declines, 20/20 grounded prices and citations. Numeric limits are handled by a metadata filter. The remaining weak spots need **more than top-k similarity**: comparisons and "best/cheapest" rankings. Those caused the one hallucination we found. The next improvements: (1) per-entity retrieval for comparisons, (2) a pandas route for ranking questions.
 
 ## 7. Run it
 ```bash

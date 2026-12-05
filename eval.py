@@ -21,6 +21,8 @@ TESTS = [
     ("Which olive oil has the biggest discount?", "price", "olive"),
     ("Cheap dishwash liquid under Rs 100", "price", "dish"),
     ("Compare Maggi and Yippee noodles", "compare", "yippee"),
+    ("what food item can I buy for 40₹", "price", "rs 40"),  # user-reported: was declined before the price filter
+    ("snacks under 40 rupees", "price", "snack"),
     ("What brands of basmati rice do you sell?", "brand", "basmati"),
     ("atta for chapati", "hinglish", "atta"),
     ("shampoo for dandruf", "typo", "dandruff"),
