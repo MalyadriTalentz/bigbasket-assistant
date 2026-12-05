@@ -1,0 +1,4 @@
+streamlit==1.68.0
+chromadb==1.5.9
+pandas==3.1.2
+groq==1.7.0

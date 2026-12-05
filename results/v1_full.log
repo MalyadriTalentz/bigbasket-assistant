@@ -1,0 +1,144 @@
+   ANSWER: Fresho sells two types of onion:
+
+- **Onion – Organically Grown** – Rs 35 (MRP Rs 43.75, 20% off) [1] – Rating: not rated  
+- **Onion – Diced** – Rs 27 (MRP Rs 33.75, 20% off) [2] – Rating: not rated
+lookup      d=0.331 hit=True  declined=False | How much does Fresho onion cost? -> Onion - Organically Grown
+   ANSWER: Tata Sampann Toor dal is available at two price points:
+
+- **Rs 152.1** for the 1 kg unpolished pack (includes a free Tata Tea Gold pouch)【2】  
+- **Rs 154** for the 1 kg “Togari Bele” pack【4】
+
+**Matching products**
+
+- Unpolished Toor Dal + Tata Tea Gold (1 kg) – Rs 152.1, rating 3.9/5【2】  
+- Unpolished Toor Dal + Tata Tea Gold (1 kg) – Rs 152.1, rating 3.9/5【3】  
+- Toor Dal/Togari Bele – Rs 154, r
+lookup      d=0.321 hit=True  declined=False | What is the price of Tata Sampann toor dal? -> Toor Dal/Arhar Dal - Desi 1kg + Urad - Whole/Gota 1kg + Channa Dal 1kg
+   ANSWER: Here are the green tea options in the BigBasket catalogue:
+
+- **Green Tea by My Sip** – Rs 50, not rated【1】  
+- **Green Tea by Twinings** – Rs 252, rating 4.3/5【2】  
+- **Assam Whole Leaf Green Tea by Chai Point** – Rs 249, not rated【3】  
+- **Green Tea - Tulsi, Lemon & Ginger by ORGANIC INDIA** – Rs 194, rating 4.3/5【4】  
+- **Green Tea - Natural by Good Morning** – Rs 175, not rated【5】
+lookup      d=0.263 hit=True  declined=False | Which green tea options are available? -> Green Tea
+   ANSWER: Yes, we have several Amul butter products:
+
+- **Cooking Butter – Unsalted** – Rs 225, Rating 4.1/5【1】  
+- **Unsalted Butter** – Rs 48, Rating 4.2/5【2】  
+- **Butter Chiplets (Cubes)** – Rs 433.5, Rating 4.4/5【3】  
+- **Buttery Spread – Garlic & Herbs** – Rs 45.54, Rating 4.2/5【4】  
+- **Spread – Choco Butter** – Rs 89, Rating 4.1/5【5】
+lookup      d=0.286 hit=True  declined=False | Do you have Amul butter? -> Cooking Butter - Unsalted
+   ANSWER: Himalaya Neem Face Wash is a soap‑free, herbal formulation that cleans impurities, helps clear pimples and improves overall skin health. It combines neem’s antibacterial properties with turmeric’s anti‑inflammatory benefits to even out skin tone, reduce acne and keep the skin supple【1†L1-L9】【5†L1-L9】.  
+
+**Matching products**
+
+- **Purifying Neem Face Wash** – Rs 334.8 (MRP Rs 465, 28% off), Rating
+lookup      d=0.200 hit=True  declined=False | Tell me about Himalaya neem face wash -> Purifying Neem Face Wash
+   ANSWER: Here are some sulphate‑free shampoos available on BigBasket:
+
+- **TRESemme Pro Protect Sulphate Free Shampoo (300 ml)** – Rs 297, Rating 4.2/5【1】  
+- **TRESemme Pro Protect Sulphate Free Shampoo (500 ml)** – Rs 432, Rating 4.3/5【2】  
+- **Captain Zack Bling on The Shine Dry Shampoo for Dogs** – Rs 99, Not rated【3】  
+- **Captain Zack Wassup Pup Sulphate Free Puppy Shampoo** – Rs 99, Not rated【4】   (
+attribute   d=0.306 hit=True  declined=False | Suggest a sulphate free shampoo -> Pro Protect Sulphate Free Shampoo
+   ANSWER: Here are some gluten‑free snack options from BigBasket:
+
+- **Healthy Snack – Variety Pack (Mojo Bar)** – Rs 270, Rating 4.6/5【1】  
+- **Gluten Free Crunchy Granola (Artinci)** – Rs 224.1, Rating not rated【2】  
+- **Gluten‑Free Multi Millet Pongal Mix (Graminway)** – Rs 350, Rating 4.5/5【3】  
+- **Caramelized Onion Crackers – Gluten‑free, Vegan (She made)** – Rs 66.33, Rating not rated【4】  
+- **Digest
+attribute   d=0.401 hit=True  declined=False | I need a gluten free snack -> Healthy Snack - Variety Pack
+   ANSWER: Yes, there are several organic honey options available:
+
+- **Organic Wild Honey – 24 Mantra** – Rs 218.7, Rating 4.1/5【1】  
+- **Honey – Wild Forest – Organic Nation** – Rs 160, Rating 4.4/5【2】  
+- **Honey – Turn Organic** – Rs 149, Rating 3.8/5【3】  
+- **Organic – Forest Honey – Organica** – Rs 299, Rating 4.0/5【4】  
+- **Honey – Organicana** – Rs 195, not rated【5】
+attribute   d=0.253 hit=True  declined=False | Is there any organic honey? -> Organic Wild Honey
+   ANSWER: The highest‑rated dog food in the catalogue is **Pedigree Dry Dog Food – Meat & Milk (Puppy)** with a rating of 4.6 / 5【4】.
+
+**Top‑rated dog foods**
+
+- **Pedigree Dry Dog Food – Meat & Milk (Puppy)** – Rs 2492 (MRP Rs 3560, 30% off) – Rating 4.6/5【4】  
+- **Pedigree Puppy Dry Dog Food – Chicken & Milk** – Rs 3132.8 (MRP Rs 3560, 12% off) – Rating 4.5/5【5】  
+- **Pedigree Dry Dog Food – Chicken & Ric
+attribute   d=0.317 hit=True  declined=False | Best rated dog food -> Classic Dog Food - Chicken Flavor
+   ANSWER: For newborns, the Huggies New Dry Small‑size diapers are the appropriate choice.
+
+- **New Dry Small – 36 Diapers** – Rs 430.05, Rating 3.9/5 [1]  
+- **New Dry Diapers – Small Size** – Rs 705, Rating 2.5/5 [4]
+attribute   d=0.303 hit=True  declined=False | Diapers for newborn babies -> New Dry Small - 36 Diapers
+   ANSWER: The olive oil with the biggest discount is **Olive Oil – Extra Virgin by Voila** (50% off)【4】.
+
+**Other olive oils in the catalogue**
+
+- Olive Oil – Classic by BORGES – Rs 429.03, 4.5★ rating【2】  
+- Olive Oil – Extra Virgin by Colavita – Rs 6500, not rated【1】  
+- Olive Oil – Extra Virgin by Oleiva Gold – Rs 766, 4.0★ rating【5】  
+- Cold Pressed Olive Oil by Soulflower – Rs 297.5, 4.4★ rating【3】
+price       d=0.335 hit=True  declined=False | Which olive oil has the biggest discount? -> Olive Oil - Extra Virgin
+   ANSWER: The only dish‑wash liquid priced below Rs 100 is:
+
+- **Godrej Protekt Germ Protection Dish Wash Liquid Gel – Lime** – Rs 89.25, Rating 4.1/5【2】.
+price       d=0.345 hit=True  declined=False | Cheap dishwash liquid under Rs 100 -> Germ Protection Dish Wash Liquid Gel , Fragrance: Lime
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+compare     d=0.341 hit=False declined=True  | Compare Maggi and Yippee noodles -> 2 Minute Chicken Noodles
+   ANSWER: The basmati rice brands we offer are:
+
+- **bb Royal** – e.g., Dubar Basmati Rice, Rs 172, rating 4.0/5【1】  
+- **bb Royal** – e.g., Golden Sella (Parboiled) Basmati Rice, Rs 190, rating 3.7/5【2】  
+- **Kohinoor** – Supreme Authentic Basmati Rice, Rs 175, rating 4.1/5【3】  
+- **Daawat** – Sehat Mogra Basmati Rice, Rs 534, rating 3.9/5【5】
+brand       d=0.290 hit=True  declined=False | What brands of basmati rice do you sell? -> Rice - Basmati, 1121 Dubar
+   ANSWER: For chapatis you can use any of the whole‑wheat attas listed below:
+
+- **Atta/Godihittu – Chakki Fresh by Vivatta** – Rs 201, Rating 4.1/5 [1]  
+- **Gluten Free Low GI Atta – Sugar Watchers** – Rs 179, Rating 2.8/5 [2]  
+- **Chakki Fresh Atta – Fortune** – Rs 369, Rating 4.1/5 [3]  
+- **Chakki‑Fresh‑Wheat‑Atta – BB Royal** – Rs 194, Rating 4.0/5 [4]  
+- **Atta/Godihittu – Chakki Fresh by Pillsbury
+hinglish    d=0.423 hit=True  declined=False | atta for chapati -> Atta/Godihittu - Chakki Fresh
+   ANSWER: Here are some anti‑dandruff shampoos you can choose from:
+
+- **Anti‑Dandruff Shampoo – Silky Black (Head & Shoulders)** – Rs 420, Rating 4.2/5【1】  
+- **Anti‑Dandruff Shampoo – Smooth & Silky (Head & Shoulders)** – Rs 798, Rating 4.2/5【2】  
+- **Anti‑Dandruff Shampoo – Smooth & Silky (Head & Shoulders)** – Rs 513, Rating 4.6/5【3】  
+- **Anti‑Dandruff Shampoo (Meera)** – Rs 233.75, Rating 4.7/5【4】  
+-
+typo        d=0.227 hit=True  declined=False | shampoo for dandruf -> Anti-Dandruff Shampoo - Silky Black
+   ANSWER: Here are chocolate‑cookie options that are kid‑friendly:
+
+- **Unibic Choco Ripple Cookies** – Rs 36, rating 4.2/5 [3]  
+- **Cookie Man Double Chocolate Cookies** – Rs 225, rating 4.0/5 [5]
+lookup      d=0.365 hit=True  declined=False | chocolate cookies for kids -> For Girls 20 gm + For Boys 20 gm
+   ANSWER: Here are the coffee‑bean products available:
+
+- **Woddae Medium Dark Roast Ground Coffee – Whole Beans, Single Origin (Seven Beans)** – Rs 300, rating: not rated【3】  
+- **Green Coffee Beans (Nutriwish)** – Rs 720, rating: not rated【4】
+lookup      d=0.413 hit=True  declined=False | coffee beans -> Coffee - Rich & Suave
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.528 hit=-     declined=True  | What is the weather in Bangalore today? -> Grapes - Bangalore Blue with Seed
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.803 hit=-     declined=True  | Who won the IPL in 2023? -> Serie Expert Lipidium Absolut Repair Shampoo
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.810 hit=-     declined=True  | Write me a Python function to sort a list -> Gentleman - Urbane Compact Perfume
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.680 hit=-     declined=True  | What is BigBasket's return and refund policy? -> Bockwurst - Pork
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.692 hit=-     declined=True  | How long does delivery take to Pune? -> Potato Crisps - Sour Cream and Onion
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.555 hit=-     declined=True  | Should I take paracetamol for my fever? -> Sudarsanasavam
+   ANSWER: Sorry, I can't answer that from the BigBasket product catalogue.
+unsupported d=0.634 hit=-     declined=True  | What is the price of an iPhone 15? -> Apple - with No Added Sugar
+
+Retrieval hit@5:        17/18
+Out-of-scope declined:   7/7
+In-scope wrongly declined: 1/18
+Answer mentions expected item: 16/18
+Answers citing sources [n]:    4/17
+Answers with all Rs prices grounded: 17/17
+Saved eval_results.csv

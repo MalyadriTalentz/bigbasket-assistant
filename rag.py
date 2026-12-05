@@ -1,0 +1,67 @@
+"""Retrieval + grounded generation over the BigBasket vector store."""
+import gzip
+import os
+import re
+import shutil
+import chromadb
+from groq import Groq
+
+DB_DIR = "chroma_db"
+COLLECTION = "bigbasket"
+TOP_K = 5
+MAX_DISTANCE = 0.50  # cosine distance; best hit worse than this = nothing relevant. In-scope tests max 0.42, out-of-scope min 0.53 (eval.py)
+MODEL = "openai/gpt-oss-120b"
+DECLINE = "Sorry, I can't answer that from the BigBasket product catalogue."
+
+SYSTEM_PROMPT = f"""You are a shopping assistant for BigBasket, an Indian online grocery store.
+Answer ONLY using the numbered product records in the context. Rules:
+1. Every fact (price, MRP, discount, rating, brand, ingredient, use) must come from the context.
+   Cite with plain ASCII square brackets after each fact, exactly like this example line:
+   - **Unsalted Butter** by Amul – Rs 48, rating 4.2/5 [2]
+   Never use 【】 brackets, † marks or line ranges.
+2. If no record is relevant to the question, reply with exactly: "{DECLINE}" and nothing else.
+3. If the records answer only part of the question, answer that part and say clearly what you could not find.
+4. You only see the few best-matching records, not the whole catalogue. Never say a product is the cheapest,
+   best, only or biggest "in the catalogue"; say "among the matching products" instead.
+5. Only list products that fit what was asked (e.g. no pet products for a question about human shampoo).
+6. Do not use outside knowledge, do not guess, and do not give medical or health advice beyond what a record states.
+7. Prices are in Indian Rupees (Rs) from the catalogue snapshot; say so if the user asks about current prices or stock.
+8. Keep answers short: a direct answer, then up to 5 bullet points of matching products with price and rating."""
+
+
+def get_collection():
+    db = os.path.join(DB_DIR, "chroma.sqlite3")
+    if not os.path.exists(db) and os.path.exists(db + ".gz"):
+        # the raw file (166 MB) is over GitHub's 100 MB limit, so the repo ships it gzipped
+        with gzip.open(db + ".gz") as src, open(db, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    return chromadb.PersistentClient(path=DB_DIR).get_collection(COLLECTION)
+
+
+def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
+    res = col.query(query_texts=[query], n_results=k)
+    return [{"n": i + 1, "text": doc, "distance": round(dist, 3), **meta}
+            for i, (doc, meta, dist) in enumerate(zip(res["documents"][0], res["metadatas"][0], res["distances"][0]))]
+
+
+def answer(col, query: str, client: Groq | None = None) -> dict:
+    """Returns {answer, sources, declined, reason}."""
+    query = query.strip()
+    if not query:
+        return {"answer": "", "sources": [], "declined": True, "reason": "empty question"}
+    sources = retrieve(col, query)
+    if not sources or sources[0]["distance"] > MAX_DISTANCE:
+        return {"answer": DECLINE, "sources": [], "declined": True,
+                "reason": f"no relevant product found (best distance {sources[0]['distance'] if sources else '-'} > {MAX_DISTANCE})"}
+
+    context = "\n\n".join(f"[{s['n']}] {s['text']}" for s in sources)
+    client = client or Groq(api_key=os.environ["GROQ_API_KEY"])
+    resp = client.chat.completions.create(
+        model=MODEL, temperature=0,
+        messages=[{"role": "system", "content": SYSTEM_PROMPT},
+                  {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {query}"}])
+    text = resp.choices[0].message.content.strip()
+    text = re.sub(r"【(\d+)[^】]*】", r"[\1]", text)  # gpt-oss sometimes ignores the prompt and uses its native 【1†L1】 cites
+    if text.strip(' "') == DECLINE:  # exact match: a partial answer may mention what it couldn't find
+        return {"answer": DECLINE, "sources": [], "declined": True, "reason": "model found no answer in the retrieved records"}
+    return {"answer": text, "sources": sources, "declined": False, "reason": ""}
