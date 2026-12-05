@@ -86,7 +86,7 @@ Each version was run on the test set of its time (`python eval.py --full`). Logs
 | v5 (`v5_compare_full`) | One search per compared item; dedupe on product + brand + price | Maggi/Yippee hallucination (no Yippee retrieved) | 0/20 | 20/20 | 20/20 |
 | v6 (`v6_compare_keyword_full`) | Brand-word filter for comparisons | "Maggi vs Yippee" still found no Yippee | 0/21 | 21/21 | 20/21\* |
 | v7 (`v7_ranking_full`) | Ranking route + `Sorted:` note; rule 4 exception; model fallback | Olive-oil answer wrong catalogue-wide | 0/24 | 24/24 | 24/24 |
-| **v8 final** (`prompt_used.txt`) | Added:<br>- medical/safety rule (say you can't advise, then give only what the records state);<br>- delivery/stock/recipe rule (say so, then answer the product part);<br>- injection rule;<br>- `Sorted:` note says to check each record's name and category | Blind review: partial-scope and injection questions were untested, and v7 picked a hair colour as "cheapest shampoo" | run pending, see §5 | | |
+| **v8 final** (`prompt_used.txt`) | Added:<br>- medical/safety rule (say you can't advise, then give only what the records state);<br>- delivery/stock/recipe rule (say so, then answer the product part);<br>- injection rule;<br>- `Sorted:` note says to check each record's name and category | Blind review: partial-scope and injection questions were untested, and v7 picked a hair colour as "cheapest shampoo" | 2/18 (stock, recipe) | partial run, §5 | 16/16 |
 
 \* A false positive of our strict check: the answer said Yippee's options "stay below **Rs 62**", a correct bound (they cost Rs 40.5 and Rs 61.2), not an invented price.
 
@@ -168,7 +168,17 @@ k = 1 is not enough. For example, "Tata Sampann toor dal" puts a bb Royal dal co
 
 The LLM alone, with the gate off (`--no-gate`, v3 pipeline, `results/final_nogate.log`), declined 7/7. So the two layers are independent safety nets.
 
-**The full v8 run on the 52-question set is pending:** Groq's 120b daily quota (200K tokens, shared with the live app) was used up when we ran it. Command: `python eval.py --full --model openai/gpt-oss-120b`, then `--full --no-gate`. It writes `eval_results.csv` (full answers) and `eval_nogate.csv`.
+**v8 answer results (partial, measured 5 Dec).** The free Groq quota (200K tokens/day per model, shared with the live app) stopped the full 52-question run twice. What was measured:
+- **gpt-oss-120b, the first 14 in-scope questions** (lookup, attribute, typo, Indian term, brand; `results/v8_partial_14of52.log`):
+  - **14/14 correct**;
+  - every Rs price grounded;
+  - citations visible in 13/14 log excerpts (the log keeps only the first 300 characters of each answer).
+- **gpt-oss-20b fallback, the 4 partial-scope questions and 13 out-of-scope questions** (`results/v8_partial_unsupported_20b.csv`):
+  - **13/13 out-of-scope declined**, including the revenue question and both prompt injections: 10 by the distance gate, 3 by the model.
+  - **Partial scope 2/4.** The delivery and pregnancy questions were answered with the gap stated ("I don't have delivery information", "I'm not able to give medical advice") and the matching products cited. **"Is Tata salt in stock?" and "recipe for paneer butter masala" were declined outright**, instead of answering the product part. Rule 7's "if there is no product part, decline" seems to pull the smaller model too far.
+- **Metric bug found:** our partial-scope check didn't recognise the model's curly apostrophe ("don’t"), so a correct answer was first scored as wrong. The regex now accepts both forms.
+
+To finish the run when the quota allows: `python eval.py --full --model openai/gpt-oss-120b`, then `--full --no-gate`.
 
 **Known variance:** gpt-oss is not fully deterministic even at temperature 0. In v7, "cheapest shampoo" was right in one run and wrong in another, so one run is a sample, not a proof.
 

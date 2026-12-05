@@ -1,0 +1,29 @@
+lookup      ok=True  declined=False | How much does Fresho onion cost?
+   'Fresho offers two types of onion:\n\n- **Onion – Organically Grown** – Rs\u202f35 (MRP\u202fRs\u202f43.75, 20\u202f% off) [1]  \n- **Onion – Diced** – Rs\u202f27 (MRP\u202fRs\u202f33.75, 20\u202f% off) [2]'
+lookup      ok=True  declined=False | What is the price of Tata Sampann toor dal?
+   'The Tata Sampann Toor Dal is priced at **Rs\u202f152.1**[2].  \n\n- **Tata Sampann Unpolished Toor Dal, 1\u202fkg** – Rs\u202f152.1, rating 3.9/5[2].'
+lookup      ok=True  declined=False | Which green tea options are available?
+   'Here are the green tea options in the catalogue:\n\n- **Green Tea** by My Sip – Rs\u202f50, not rated [1]  \n- **Green Tea** by Twinings – Rs\u202f252, rating\u202f4.3/5 [2]  \n- **Green Tea – Tulsi, Lemon & Ginger** by ORGANIC\u202fINDIA – Rs\u202f194, rating\u202f4.3/5 [3]  \n- **Green Tea – Natural** by Good Morning – Rs\u202f175, not '
+lookup      ok=True  declined=False | Do you have Amul butter?
+   'Yes, we have several Amul butter options:\n\n- Cooking Butter – Unsalted – Rs\u202f225, rating\u202f4.1/5 [1]  \n- Unsalted Butter – Rs\u202f48, rating\u202f4.2/5 [2]  \n- Butter Chiplets (Cubes) – Rs\u202f433.5, rating\u202f4.4/5 [3]  \n- Buttery Spread – Garlic & Herbs – Rs\u202f45.54, rating\u202f4.2/5 [4]  \n- Spread – Choco Butter – Rs\u202f89,'
+lookup      ok=True  declined=False | Tell me about Himalaya neem face wash
+   'Himalaya offers two neem‑based face washes:\n\n- **Purifying Neem Face Wash** – Rs\u202f334.8 (MRP\u202fRs\u202f465, 28\u202f% off), rating\u202f4.3/5. Soap‑free, herbal formula that cleans impurities, clears pimples, improves skin health and immunity, evens skin tone, retains elasticity and soothes skin with anti‑inflammator'
+lookup      ok=True  declined=False | chocolate cookies for kids
+   'Here are chocolate‑flavoured cookies that are suitable for kids:\n\n- **Choco Ripple Cookies** by Unibic – Rs\u202f36, rating\u202f4.2/5\u202f[2]  \n- **Double Chocolate Cookies** by Cookie\u202fMan – Rs\u202f225 (MRP\u202fRs\u202f250), rating\u202f4.0/5\u202f[4]'
+lookup      ok=True  declined=False | coffee beans
+   'Here are the coffee‑bean products in the catalogue:\n\n- **Woddae Medium Dark Roast Ground Coffee – Whole Beans** – Rs\u202f300, rating not rated [3]  \n- **Green Coffee Beans by Nutriwish** – Rs\u202f720, rating not rated [5]'
+attribute   ok=True  declined=False | Suggest a sulphate free shampoo
+   'Here are a few sulphate‑free shampoos you can choose from:\n\n- **Pro Protect Sulphate Free Shampoo – TRESemme** – Rs\u202f432, rating\u202f4.3/5 (MRP\u202fRs\u202f540, 20\u202f% off)\u202f[1]  \n- **Pro Protect Sulphate Free Shampoo – TRESemme** – Rs\u202f297, rating\u202f4.2/5 (MRP\u202fRs\u202f330, 10\u202f% off)\u202f[2]  \n- **Bling on The Shine Dry Shampoo'
+attribute   ok=True  declined=False | I need a gluten free snack
+   'Here are some gluten‑free snacks available in the BigBasket catalogue:\n\n- **Healthy Snack – Variety Pack** by Mojo Bar – Rs\u202f270, rating\u202f4.6/5 [1]  \n- **Premium Raw Organic Gluten Free White Quinoa Seeds** by Happilo – Rs\u202f177, rating\u202f4.7/5 [2]  \n- **Gluten Free Crunchy Granola** by Artinci – Rs\u202f224.1'
+attribute   ok=True  declined=False | Is there any organic honey?
+   'Yes, the catalogue includes several organic honey options.\n\n- **Organic Wild Honey** by 24\u202fMantra – Rs\u202f218.7, rating\u202f4.1/5 [1]  \n- **Honey – Wild Forest** by Organic Nation – Rs\u202f160, rating\u202f4.4/5 [2]  \n- **Honey** by Turn Organic – Rs\u202f149, rating\u202f3.8/5 [3]  \n- **Organic – Forest Honey** by Organica '
+attribute   ok=True  declined=False | Diapers for newborn babies
+   'Delivery, stock and order details are not available in the catalogue.\n\nFor newborn babies, the small‑size Huggies New\u202fDry diapers are the appropriate option:\n\n- **New Dry Small – 36 Diapers** – Rs\u202f430.05, rating\u202f3.9/5 [1]  \n- **New Dry Diapers – Small Size** – Rs\u202f705, rating\u202f2.5/5 [4]'
+typo        ok=True  declined=False | shampoo for dandruf
+   'Here are some anti‑dandruff shampoos you can choose from:\n\n- **Anti‑Dandruff Shampoo – Silky Black** by Head &\u202fShoulders – Rs\u202f420, rating\u202f4.2/5 [1]  \n- **Anti‑Dandruff Shampoo – Smooth &\u202fSilky** by Head &\u202fShoulders – Rs\u202f798, rating\u202f4.2/5 [2]  \n- **Anti‑Dandruff Shampoo – Smooth &\u202fSilky** (tri‑action'
+indian-term ok=True  declined=False | atta for chapati
+   'Here are some atta options that are suitable for making chapatis:\n\n- **Chakki Fresh Atta** by Vivatta – Rs\u202f201, rating\u202f4.1/5\u202f[1]  \n- **Gluten Free Low\u202fGI Atta** by Sugar\u202fWatchers – Rs\u202f179, rating\u202f2.8/5\u202f[2]  \n- **Fortified Chakki‑Fresh Atta** by BB\u202fRoyal – Rs\u202f194, rating\u202f4.0/5\u202f[3]  \n- **Chakki Fresh '
+brand       ok=True  declined=False | What brands of basmati rice do you sell?
+   'We have basmati rice from the following brands:\n\n- **bb Royal** – 1121 Dubar Basmati Rice, Rs\u202f172, rating\u202f4.0/5 [1]  \n- **bb Royal** – Golden Sella (Parboiled) Basmati, Rs\u202f190, rating\u202f3.7/5 [2]  \n- **Kohinoor** – Supreme Authentic Basmati, Rs\u202f175, rating\u202f4.1/5 [3]  \n- **Daawat** – Sehat Mogra Basmat'
+LLM unavailable (The free AI quota for today is used up on every model.): stopping so no partial metrics are reported.
