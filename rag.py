@@ -109,6 +109,7 @@ def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
     parts = split_comparison(query)
     # one search per compared item, else one brand fills all top-k slots (Maggi crowded out Yippee)
     spec = rank_spec(query)
+    named = False
     per_part = RANK_K if spec else k if len(parts) == 1 else PER_ITEM_K
     seen, out = set(), []
     for part in parts:
@@ -119,8 +120,15 @@ def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
             # keep products whose name/category line names the subject ("olive oil", "shampoo"); plural-insensitive
             words = [w[:-1] if w.endswith("s") and len(w) > 3 else w
                      for w in re.findall(r"[a-z]+", re.sub(PRICE, " ", subject).lower()) if w not in STOP]
-            hits = [h for h in pool if words and all(w in h[0].split(" Description:")[0].lower() for w in words)]
-            if not hits and pool:  # subject words never appear in names: fall back to "close to the best match"
+            # name + brand + product type first: "pasta" in the broad sub-category "Noodle, Pasta, Vermicelli" let noodles
+            # win "cheapest pasta"; type is the last "A > B > type" step of the header line
+            for line in (lambda h: f"{h[1]['product']} {h[1]['brand']} {h[0].split(' > ')[-1].split('. Price:')[0]}",
+                         lambda h: h[0].split(" Description:")[0]):
+                hits = [h for h in pool if words and all(w in line(h).lower() for w in words)]
+                if hits:
+                    named = True  # relevance comes from the name match, so answer() skips the distance gate
+                    break
+            if not hits and pool:  # subject words appear nowhere: fall back to "close to the best match"
                 hits = [h for h in pool if h[2] <= pool[0][2] + RANK_MARGIN]
             hits.sort(key=lambda h: sort_value(h[1], field), reverse=desc)
         elif len(parts) > 1:
@@ -138,7 +146,7 @@ def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
                 continue
             seen.add(key)
             kept += 1
-            out.append({"text": doc, "distance": round(dist, 3), **meta})
+            out.append({"text": doc, "distance": round(dist, 3), "named": named, **meta})
     return [{"n": i + 1, **s} for i, s in enumerate(out)]
 
 
@@ -149,7 +157,9 @@ def answer(col, query: str, client: Groq | None = None) -> dict:
         return {"answer": "", "sources": [], "declined": True, "reason": "empty question"}
     sources = retrieve(col, query)
     best = min((s["distance"] for s in sources), default=None)  # min, not [0]: comparisons merge several searches
-    if best is None or best > MAX_DISTANCE:
+    # a sorted list of cheap/expensive items can sit far from the query in embedding space ("cheapest pasta" -> 0.61),
+    # so ranked records that name the subject skip the gate
+    if best is None or (best > MAX_DISTANCE and not sources[0]["named"]):
         return {"answer": DECLINE, "sources": [], "declined": True,
                 "reason": f"no relevant product found (best distance {best if best is not None else '-'} > {MAX_DISTANCE})"}
 

@@ -21,7 +21,8 @@ TESTS = [
     ("Which olive oil has the biggest discount?", "ranking", "bertolli"),  # pandas over the full CSV: Bertolli 66.7% off
     ("What is the cheapest shampoo?", "ranking", "vatika"),                 # pandas: Dabur Vatika Rs 30 (Rs 29.25 item is hair colour)
     ("most expensive coffee", "ranking", "tall dark handsome"),                      # pandas: Maverick & Farmer Rs 1280 (pricier items are a spa set and a slim shake)
-    ("cheapest ghee under Rs 100", "ranking", "agmark"),                   # pandas: Skc A-1 Agmark Ghee Rs 60
+    ("cheapest ghee under Rs 100", "ranking", "agmark"),
+    ("which is the cheapest pasta", "ranking", "tomato salsa"),  # pandas: Weikfield Instant Pasta Rs 22; user-reported decline                   # pandas: Skc A-1 Agmark Ghee Rs 60
     ("Cheap dishwash liquid under Rs 100", "price", "dish"),
     ("Compare Maggi and Yippee noodles", "compare", "yippee"),
     ("Maggi vs Yippee", "compare", "yippee"),  # bare brand names: "Yippee" alone embeds near deodorants
@@ -58,7 +59,7 @@ def main(full: bool):
         sources = rag.retrieve(col, q)
         best = min(s["distance"] for s in sources)
         hit = bool(exp) and any(exp in s["text"].lower() for s in sources)
-        res = rag.answer(col, q) if full else {"declined": best > rag.MAX_DISTANCE, "answer": ""}
+        res = rag.answer(col, q) if full else {"declined": best > rag.MAX_DISTANCE and not sources[0]["named"], "answer": ""}
         if exp:
             in_scope += 1
             hits += hit
