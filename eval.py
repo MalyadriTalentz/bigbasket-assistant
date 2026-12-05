@@ -52,7 +52,7 @@ def main(full: bool):
     rows, hits, in_scope, correct_decline, wrong_decline, ans_ok, cited, grounded = [], 0, 0, 0, 0, 0, 0, 0
     for q, kind, exp in TESTS:
         sources = rag.retrieve(col, q)
-        best = sources[0]["distance"]
+        best = min(s["distance"] for s in sources)
         hit = bool(exp) and any(exp in s["text"].lower() for s in sources)
         res = rag.answer(col, q) if full else {"declined": best > rag.MAX_DISTANCE, "answer": ""}
         if exp:

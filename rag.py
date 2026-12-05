@@ -50,12 +50,41 @@ def price_filter(query: str) -> dict | None:
     return {"price": {"$gte" if AT_LEAST.search(query) else "$lte": float(m.group(1) or m.group(2))}}
 
 
+COMPARE = re.compile(r"\b(?:compare|difference between)\s+(.+?)\s+(?:and|with|vs\.?|versus)\s+(.+)"
+                     r"|(.+?)\s+(?:vs\.?|versus)\s+(.+)", re.I)
+PER_ITEM_K = 3
+
+
+def split_comparison(query: str) -> list[str]:
+    """'Compare Maggi and Yippee noodles' -> ['Maggi noodles', 'Yippee noodles']; anything else -> [query]."""
+    m = COMPARE.search(query)
+    if not m:
+        return [query]
+    parts = [p.strip(" ?.,") for p in m.groups() if p]
+    noun = parts[-1].split()[-1] if len(parts[-1].split()) > 1 else ""
+    # "Maggi" alone matches Maggi soup and stock too, so lend it the product word from the last item
+    return [p if len(p.split()) > 1 or not noun else f"{p} {noun}" for p in parts]
+
+
 def retrieve(col, query: str, k: int = TOP_K) -> list[dict]:
     query = re.sub(r"₹\s*", "Rs ", query)  # catalogue text says "Rs"; MiniLM doesn't know the ₹ glyph
-    # semantic search ignores numbers, so a price in the question becomes a metadata filter
-    res = col.query(query_texts=[query], n_results=k, where=price_filter(query))
-    return [{"n": i + 1, "text": doc, "distance": round(dist, 3), **meta}
-            for i, (doc, meta, dist) in enumerate(zip(res["documents"][0], res["metadatas"][0], res["distances"][0]))]
+    where = price_filter(query)  # semantic search ignores numbers, so a price becomes a metadata filter
+    parts = split_comparison(query)
+    # one search per compared item, else one brand fills all top-k slots (Maggi crowded out Yippee)
+    per_part = k if len(parts) == 1 else PER_ITEM_K
+    seen, out = set(), []
+    for part in parts:
+        # fetch double so dropping duplicates still leaves per_part results
+        res = col.query(query_texts=[part], n_results=per_part * 2, where=where)
+        kept = 0
+        for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
+            key = (meta["product"], meta["brand"], meta["price"])  # catalogue repeats some products under new ids
+            if key in seen or kept == per_part:
+                continue
+            seen.add(key)
+            kept += 1
+            out.append({"text": doc, "distance": round(dist, 3), **meta})
+    return [{"n": i + 1, **s} for i, s in enumerate(out)]
 
 
 def answer(col, query: str, client: Groq | None = None) -> dict:
@@ -64,9 +93,10 @@ def answer(col, query: str, client: Groq | None = None) -> dict:
     if not query:
         return {"answer": "", "sources": [], "declined": True, "reason": "empty question"}
     sources = retrieve(col, query)
-    if not sources or sources[0]["distance"] > MAX_DISTANCE:
+    best = min((s["distance"] for s in sources), default=None)  # min, not [0]: comparisons merge several searches
+    if best is None or best > MAX_DISTANCE:
         return {"answer": DECLINE, "sources": [], "declined": True,
-                "reason": f"no relevant product found (best distance {sources[0]['distance'] if sources else '-'} > {MAX_DISTANCE})"}
+                "reason": f"no relevant product found (best distance {best if best is not None else '-'} > {MAX_DISTANCE})"}
 
     context = "\n\n".join(f"[{s['n']}] {s['text']}" for s in sources)
     client = client or Groq(api_key=os.environ["GROQ_API_KEY"])
