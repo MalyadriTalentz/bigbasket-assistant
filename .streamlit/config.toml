@@ -1,0 +1,12 @@
+# Same palette and fonts as bigbasket-intelligence-website.html (forest / deep green / lime)
+[theme]
+base = "dark"
+primaryColor = "#A6CE39"
+backgroundColor = "#0E2A1A"
+secondaryBackgroundColor = "#173D27"
+textColor = "#FFFFFF"
+linkColor = "#A6CE39"
+borderColor = "#3C5B23"
+baseRadius = "1rem"
+font = "DM Sans:https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+headingFont = "Bricolage Grotesque:https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap"
